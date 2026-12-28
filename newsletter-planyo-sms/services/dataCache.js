@@ -154,7 +154,7 @@ function parseCsvRows(text) {
 function findColumn(headers, aliases) {
   const cols = headers.map((x) => String(x || '').toLowerCase().trim());
   for (const alias of aliases) {
-    const i = cols.findIndex((h) => h === alias || h.includes(alias));
+    const i = cols.findIndex((h) => h === alias || (alias.length >= 4 && h.includes(alias)));
     if (i >= 0) return i;
   }
   return -1;
@@ -181,7 +181,9 @@ function mergeContact(current, incoming) {
     email: current.email || incoming.email || '',
     telefono: current.telefono || incoming.telefono || '',
     cellulare: current.cellulare || incoming.cellulare || '',
-    voucher: current.voucher || incoming.voucher || ''
+    voucher: current.voucher || incoming.voucher || '',
+    stelle: current.stelle || incoming.stelle || '',
+    recensione: current.recensione || incoming.recensione || ''
   };
 }
 
@@ -194,6 +196,8 @@ function extractContactsFromTable(rows) {
   const idxTelefono = findColumn(headers, ['telefono', 'phone', 'mobile', 'cellulare', 'tel']);
   const idxAltTelefono = findColumn(headers, ['altro tel', 'altro telefono', 'telefono 2', 'phone 2', 'mobile 2']);
   const idxVoucher = findColumn(headers, ['voucher', 'codice voucher', 'voucher code', 'codice_voucher']);
+  const idxStelle = findColumn(headers, ['stelle', 'stars', 'rating']);
+  const idxRecensione = findColumn(headers, ['recensione', 'review', 'testo recensione', 'testo_recensione']);
   if (idxEmail < 0 && idxTelefono < 0 && idxAltTelefono < 0) {
     throw new Error('Nel file serve almeno una colonna email oppure telefono');
   }
@@ -218,7 +222,9 @@ function extractContactsFromTable(rows) {
       email: validEmail ? email : '',
       telefono,
       cellulare: telefono,
-      voucher: get(idxVoucher)
+      voucher: get(idxVoucher),
+      stelle: get(idxStelle),
+      recensione: get(idxRecensione)
     });
   }
   return out;
@@ -246,7 +252,9 @@ function importManualContacts(items, options = {}) {
       email: validEmail ? email : '',
       telefono,
       cellulare: telefono,
-      voucher: String(item?.voucher || '').trim()
+      voucher: String(item?.voucher || '').trim(),
+      stelle: String(item?.stelle || item?.stars || item?.rating || '').trim(),
+      recensione: String(item?.recensione || item?.review || item?.testo_recensione || '').trim()
     };
     const key = validEmail ? ('e:' + email) : ('p:' + telefono);
     byKey.set(key, mergeContact(byKey.get(key), incoming));
@@ -298,6 +306,8 @@ function getManualContacts(excludeListA = {}) {
       const nome = String(row?.nome || '').trim();
       const cognome = String(row?.cognome || '').trim();
       const voucher = String(row?.voucher || '').trim();
+      const stelle = String(row?.stelle || row?.stars || row?.rating || '').trim();
+      const recensione = String(row?.recensione || row?.review || row?.testo_recensione || '').trim();
       return {
         nome,
         first_name: nome,
@@ -312,6 +322,11 @@ function getManualContacts(excludeListA = {}) {
         evento: '',
         name: '',
         voucher,
+        stelle,
+        stars: stelle,
+        rating: stelle,
+        recensione,
+        review: recensione,
         start_date: '',
         status: '',
         segment: 'E',

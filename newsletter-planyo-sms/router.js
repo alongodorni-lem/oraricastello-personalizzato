@@ -1227,6 +1227,9 @@ function normalizeRegistryRows(rows, fallbackSubject = '', fallbackBody = '') {
       cognome: sanitizeRegistryValue(raw?.cognome),
       email,
       telefono: sanitizeRegistryValue(raw?.telefono),
+      voucher: sanitizeRegistryValue(raw?.voucher),
+      stelle: sanitizeRegistryValue(raw?.stelle || raw?.stars || raw?.rating),
+      recensione: sanitizeRegistryValue(raw?.recensione || raw?.review || raw?.testo_recensione),
       data_invio_email: sanitizeRegistryValue(raw?.data_invio_email),
       // fallback usati solo per retrocompatibilità (non salvati nel nuovo formato)
       _oggetto_email: sanitizeRegistryValue(raw?.oggetto_email || fallbackSubject),
@@ -1250,6 +1253,9 @@ function buildRegistryRowsFromData(data, subject, body, sentSet = new Set(), sen
       cognome: sanitizeRegistryValue(r?.cognome),
       email,
       telefono: sanitizeRegistryValue(r?.telefono),
+      voucher: sanitizeRegistryValue(r?.voucher),
+      stelle: sanitizeRegistryValue(r?.stelle || r?.stars || r?.rating),
+      recensione: sanitizeRegistryValue(r?.recensione || r?.review || r?.testo_recensione),
       data_invio_email: sentAt,
       _oggetto_email: sanitizeRegistryValue(subject),
       _contenuto_email: sanitizeRegistryValue(body)
@@ -1267,12 +1273,15 @@ function registryRowsToCsv(rows, subject = '', body = '') {
     '# CONTENUTO_EMAIL_BASE64:' + bodyB64,
     ''
   ].join('\n');
-  const header = 'nome,cognome,email,telefono,data_invio_email';
+  const header = 'nome,cognome,email,telefono,voucher,stelle,recensione,data_invio_email';
   const lines = (rows || []).map((r) => [
     escapeCsv(r.nome),
     escapeCsv(r.cognome),
     escapeCsv(r.email),
     escapeCsv(r.telefono),
+    escapeCsv(r.voucher),
+    escapeCsv(r.stelle),
+    escapeCsv(r.recensione),
     escapeCsv(r.data_invio_email)
   ].join(','));
   return '\uFEFF' + meta + '\n' + header + '\n' + lines.join('\n');

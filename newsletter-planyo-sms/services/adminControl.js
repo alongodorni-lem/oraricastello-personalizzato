@@ -34,6 +34,8 @@ function buildAdminEmailRow() {
     evento: '',
     name: '',
     voucher: '',
+    stelle: '',
+    recensione: '',
     start_date: '',
     status: '',
     segment: 'ADMIN',

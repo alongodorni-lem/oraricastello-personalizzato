@@ -301,7 +301,7 @@
       <div class="form-group" style="margin-top: 1rem;">
         <label for="manualListFile">File extra (CSV / Excel)</label>
         <input type="file" id="manualListFile" accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-        <p class="hint">Terza base dati, indipendente da newsletter Mailchimp e report Planyo. Colonne riconosciute: email, nome, cognome, telefono, voucher. Basta email o cellulare.</p>
+        <p class="hint">Terza base dati, indipendente da newsletter Mailchimp e report Planyo. Colonne riconosciute: email, nome, cognome, telefono, voucher, stelle, recensione. Basta email o cellulare.</p>
         <button type="button" class="btn btn-secondary" id="btnUploadManualList">CARICA FILE CSV/XLS MANUALE</button>
         <p class="hint" id="manualListStatus" style="margin-top: 0.5rem;">File extra da caricare</p>
       </div>
@@ -439,8 +439,8 @@
           <div class="form-group">
             <label for="emailBody">Messaggio email</label>
             <textarea id="emailBody" rows="6" placeholder="Ciao {{nome}},\n\n..."></textarea>
-            <p class="hint">Contatto: {{nome}} / $(first_name), {{cognome}}, {{email}}, {{phone}} / $(phone), {{city}} / $(city), {{voucher}}.</p>
-            <p class="hint">Evento (liste A/B/D): {{evento}} / $(name), {{start_date}}, {{status}}. Voucher: dal report Planyo o dal file XLS/CSV manuale.</p>
+            <p class="hint">Contatto: {{nome}} / $(first_name), {{cognome}}, {{email}}, {{phone}} / $(phone), {{city}} / $(city), {{voucher}}, {{stelle}}, {{recensione}}.</p>
+            <p class="hint">Evento (liste A/B/D): {{evento}} / $(name), {{start_date}}, {{status}}. Voucher, stelle e recensione: dal file XLS/CSV manuale (voucher anche dal report Planyo).</p>
           </div>
         </div>
         <div id="composePanelEditor" class="compose-panel">
@@ -457,14 +457,14 @@
               </div>
               <div id="emailWysiwyg" class="email-wysiwyg" contenteditable="true" role="textbox" aria-multiline="true"></div>
             </div>
-            <p class="hint">Toolbar base per comunicazioni veloci. Contatto: {{nome}} / $(first_name), {{cognome}}, {{email}}, {{phone}} / $(phone), {{city}} / $(city), {{voucher}}. Evento (liste A/B/D): {{evento}} / $(name), {{start_date}}, {{status}}.</p>
+            <p class="hint">Toolbar base per comunicazioni veloci. Contatto: {{nome}} / $(first_name), {{cognome}}, {{email}}, {{phone}} / $(phone), {{city}} / $(city), {{voucher}}, {{stelle}}, {{recensione}}. Evento (liste A/B/D): {{evento}} / $(name), {{start_date}}, {{status}}.</p>
           </div>
         </div>
         <div id="composePanelHtml" class="compose-panel">
           <div class="form-group">
             <label for="emailHtml">Codice HTML da incollare</label>
             <textarea id="emailHtml" rows="10" placeholder="<table>...newsletter html...</table>"></textarea>
-            <p class="hint">Incolla HTML completo. Contatto: {{nome}} / $(first_name), {{cognome}}, {{email}}, {{phone}} / $(phone), {{city}} / $(city), {{voucher}}. Evento (liste A/B/D): {{evento}} / $(name), {{start_date}}, {{status}}.</p>
+            <p class="hint">Incolla HTML completo. Contatto: {{nome}} / $(first_name), {{cognome}}, {{email}}, {{phone}} / $(phone), {{city}} / $(city), {{voucher}}, {{stelle}}, {{recensione}}. Evento (liste A/B/D): {{evento}} / $(name), {{start_date}}, {{status}}.</p>
           </div>
         </div>
         <div class="form-group">
@@ -867,7 +867,7 @@
     function findCsvCol(headers, aliases) {
       const cols = headers.map((x) => String(x || '').toLowerCase().trim());
       for (const a of aliases) {
-        const i = cols.findIndex((h) => h === a || h.includes(a));
+        const i = cols.findIndex((h) => h === a || (a.length >= 4 && h.includes(a)));
         if (i >= 0) return i;
       }
       return -1;
@@ -909,6 +909,9 @@
       const idxCognome = findCsvCol(headers, ['cognome', 'last name', 'lastname', 'surname', 'lname']);
       const idxTelefono = findCsvCol(headers, ['telefono', 'phone', 'mobile', 'cellulare', 'tel']);
       const idxAltTelefono = findCsvCol(headers, ['altro tel', 'altro telefono', 'telefono 2', 'phone 2', 'mobile 2']);
+      const idxVoucher = findCsvCol(headers, ['voucher', 'codice voucher', 'voucher code', 'codice_voucher']);
+      const idxStelle = findCsvCol(headers, ['stelle', 'stars', 'rating']);
+      const idxRecensione = findCsvCol(headers, ['recensione', 'review', 'testo recensione', 'testo_recensione']);
       if (idxEmail < 0 && idxTelefono < 0 && idxAltTelefono < 0) {
         throw new Error('Nel file serve almeno una colonna email oppure telefono');
       }
@@ -923,7 +926,10 @@
           email: email.includes('@') ? email : '',
           nome: get(idxNome),
           cognome: get(idxCognome),
-          telefono
+          telefono,
+          voucher: get(idxVoucher),
+          stelle: get(idxStelle),
+          recensione: get(idxRecensione)
         });
       }
       return out;

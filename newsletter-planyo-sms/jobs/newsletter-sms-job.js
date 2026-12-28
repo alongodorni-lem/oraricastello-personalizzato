@@ -183,6 +183,8 @@ async function runNewsletterSmsJob(campaignId, options = {}) {
       email: email || '',
       telefono: phone || '',
       voucher: row?.voucher || '',
+      stelle: row?.stelle || row?.stars || row?.rating || '',
+      recensione: row?.recensione || row?.review || '',
       evento: row?.evento || row?.eventoPrenotato || row?.name || '',
       segment: segment || ''
     });
@@ -788,7 +790,9 @@ async function sendStoredSmsList(recipients, smsText, options = {}) {
       evento: row.evento || '',
       eventoPrenotato: row.evento || '',
       name: row.evento || '',
-      voucher: row.voucher || ''
+      voucher: row.voucher || '',
+      stelle: row.stelle || row.stars || row.rating || '',
+      recensione: row.recensione || row.review || ''
     });
     if (blackList.isListed(email, phone)) { blacklisted++; continue; }
     const normPhone = smshosting.normalizePhone(phone);

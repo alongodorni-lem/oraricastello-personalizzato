@@ -222,10 +222,22 @@ function attachVoucherFrom(sourceRows, targetRows) {
   }
   for (const src of sourceRows || []) {
     const email = String(src?.email || '').toLowerCase().trim();
-    const voucher = String(src?.voucher || '').trim();
-    if (!email || !voucher) continue;
+    if (!email) continue;
     const dest = byEmail.get(email);
-    if (dest && !String(dest.voucher || '').trim()) dest.voucher = voucher;
+    if (!dest) continue;
+    const voucher = String(src?.voucher || '').trim();
+    if (voucher && !String(dest.voucher || '').trim()) dest.voucher = voucher;
+    const stelle = String(src?.stelle || src?.stars || src?.rating || '').trim();
+    if (stelle && !String(dest.stelle || '').trim()) {
+      dest.stelle = stelle;
+      dest.stars = stelle;
+      dest.rating = stelle;
+    }
+    const recensione = String(src?.recensione || src?.review || src?.testo_recensione || '').trim();
+    if (recensione && !String(dest.recensione || '').trim()) {
+      dest.recensione = recensione;
+      dest.review = recensione;
+    }
   }
 }
 

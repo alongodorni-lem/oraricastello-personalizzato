@@ -1,6 +1,6 @@
 /**
  * Servizio invio email Newsletter via Resend API
- * Placeholder contatto: {{nome}}/$(first_name), {{cognome}}, {{email}}, {{phone}}/$(phone), {{city}}/$(city), {{voucher}}
+ * Placeholder contatto: {{nome}}/$(first_name), {{cognome}}, {{email}}, {{phone}}/$(phone), {{city}}/$(city), {{voucher}}, {{stelle}}, {{recensione}}
  * Placeholder evento (liste A/B/D): {{evento}}/$(name), {{start_date}}, {{status}}
  * Batch: traccia email già inviate per soggetto+filtri
  */
@@ -171,7 +171,14 @@ function pickFirstNonEmpty(...values) {
   return '';
 }
 
-function buildTemplateData(data = {}) {
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function buildTemplateData(data = {}, options = {}) {
   const seg = String(data.segment || '').toUpperCase();
   const eventRaw = pickFirstNonEmpty(
     data.name,
@@ -187,6 +194,11 @@ function buildTemplateData(data = {}) {
   const status = pickFirstNonEmpty(data.status, data.stato);
   const startDate = pickFirstNonEmpty(data.start_date, data.startDate);
   const voucher = pickFirstNonEmpty(data.voucher, data.codice_voucher, data.voucher_code);
+  const stelle = pickFirstNonEmpty(data.stelle, data.stars, data.rating);
+  let recensione = pickFirstNonEmpty(data.recensione, data.review, data.testo_recensione);
+  if (options.html) {
+    recensione = escapeHtml(recensione).replace(/\r?\n/g, '<br>');
+  }
 
   return {
     ...data,
@@ -204,6 +216,12 @@ function buildTemplateData(data = {}) {
     name: eventName,
     voucher,
     codice_voucher: voucher,
+    stelle,
+    stars: stelle,
+    rating: stelle,
+    recensione,
+    review: recensione,
+    testo_recensione: recensione,
     start_date: startDate,
     status,
     stato: status
@@ -215,9 +233,10 @@ function buildTemplateData(data = {}) {
  * Supporta {{campo}}, $(campo) e ${campo}, con retrocompatibilità sui campi storici.
  * @param {string} template
  * @param {object} data
+ * @param {{ html?: boolean }} [options]
  */
-function applyTemplate(template, data) {
-  const vars = buildTemplateData(data);
+function applyTemplate(template, data, options = {}) {
+  const vars = buildTemplateData(data, options);
   const normalized = {};
   for (const [k, v] of Object.entries(vars)) {
     normalized[String(k || '').toLowerCase()] = String(v ?? '');
@@ -252,7 +271,7 @@ async function sendPersonalizedEmail({ to, subject, body, html, data }) {
   const cfg = getResendConfig();
   const textTemplate = String(body || '');
   const htmlTemplate = String(html || '');
-  const resolvedHtml = htmlTemplate ? applyTemplate(htmlTemplate, data || {}) : '';
+  const resolvedHtml = htmlTemplate ? applyTemplate(htmlTemplate, data || {}, { html: true }) : '';
   const resolvedText = textTemplate
     ? applyTemplate(textTemplate, data || {})
     : (resolvedHtml ? stripHtmlToText(resolvedHtml) : '');
@@ -298,7 +317,7 @@ async function sendPersonalizedEmail({ to, subject, body, html, data }) {
 function buildMailPayload({ row, subject, body, html, cfg, channel }) {
   const textTemplate = String(body || '');
   const htmlTemplate = String(html || '');
-  const resolvedHtml = htmlTemplate ? applyTemplate(htmlTemplate, row || {}) : '';
+  const resolvedHtml = htmlTemplate ? applyTemplate(htmlTemplate, row || {}, { html: true }) : '';
   const text = textTemplate
     ? applyTemplate(textTemplate, row || {})
     : (resolvedHtml ? stripHtmlToText(resolvedHtml) : '');
@@ -642,6 +661,11 @@ async function sendTestEmail({ to, subject, body, html }) {
     eventoPrenotato: 'Castello delle Sorprese',
     name: 'Castello delle Sorprese',
     voucher: 'GROTTA-TEST-123',
+    stelle: '5',
+    stars: '5',
+    rating: '5',
+    recensione: 'Esperienza bellissima, organizzazione perfetta.',
+    review: 'Esperienza bellissima, organizzazione perfetta.',
     start_date: '2026-10-15',
     status: 'confermato',
     stato: 'confermato',
@@ -650,7 +674,7 @@ async function sendTestEmail({ to, subject, body, html }) {
   const cfg = getResendConfig();
   const textTemplate = String(body || '');
   const htmlTemplate = String(html || '');
-  const resolvedHtml = htmlTemplate ? applyTemplate(htmlTemplate, data) : '';
+  const resolvedHtml = htmlTemplate ? applyTemplate(htmlTemplate, data, { html: true }) : '';
   const text = textTemplate
     ? applyTemplate(textTemplate, data)
     : (resolvedHtml ? stripHtmlToText(resolvedHtml) : '');
